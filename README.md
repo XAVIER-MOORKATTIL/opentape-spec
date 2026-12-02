@@ -1,6 +1,7 @@
 # OpenTape
 
 [![CI](https://github.com/XAVIER-MOORKATTIL/opentape-spec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/XAVIER-MOORKATTIL/opentape-spec/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@opentape/cli)](https://www.npmjs.com/package/@opentape/cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **An open, verifiable record format for AI agent execution.** OpenTape records
