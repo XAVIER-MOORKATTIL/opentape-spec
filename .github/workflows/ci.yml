@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build both workspaces
+        run: npm run build
+
+      - name: Run all workspace tests
+        run: npm test
+
+      - name: Smoke-test record, verify, and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if node packages/cli/dist/index.js record --out /tmp/smoke.tape -- node -e "console.log('opentape-verified')"; then
+            echo "record exited with code 0"
+          else
+            code=$?
+            echo "record failed with exit code $code" >&2
+            exit "$code"
+          fi
+
+          if node packages/cli/dist/index.js verify /tmp/smoke.tape; then
+            echo "verify exited with code 0"
+          else
+            code=$?
+            echo "verify failed with exit code $code" >&2
+            exit "$code"
+          fi
+
+          if node packages/cli/dist/index.js replay /tmp/smoke.tape > /tmp/replay.stdout; then
+            echo "replay exited with code 0"
+          else
+            code=$?
+            echo "replay failed with exit code $code" >&2
+            exit "$code"
+          fi
+
+          printf 'opentape-verified\n' > /tmp/expected.stdout
+          cmp /tmp/expected.stdout /tmp/replay.stdout

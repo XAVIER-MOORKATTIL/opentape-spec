@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>OpenTape Registry</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e6edf3;background:#0d1117;font-synthesis:none;text-rendering:optimizeLegibility}
+    *{box-sizing:border-box}body{margin:0;min-width:320px}header{border-bottom:1px solid #30363d;background:#111820}
+    .wrap{width:min(1120px,calc(100% - 40px));margin:auto}header .wrap{height:76px;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;letter-spacing:-.03em}.mark{width:34px;height:34px;border-radius:10px;background:#1f6feb;display:grid;place-items:center;color:white;font-size:19px}
+    .tag{font-size:12px;color:#8b949e;border:1px solid #30363d;padding:6px 10px;border-radius:20px}
+    main{padding:52px 0 80px}.hero{margin-bottom:34px}.eyebrow{color:#58a6ff;text-transform:uppercase;letter-spacing:.13em;font-weight:700;font-size:11px}
+    h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.045em;margin:10px 0 12px}.hero p{color:#8b949e;line-height:1.6;margin:0;max-width:620px}
+    .layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;align-items:start}.panel{background:#111820;border:1px solid #30363d;border-radius:12px;overflow:hidden}
+    .panel-head{padding:17px 18px;border-bottom:1px solid #30363d;display:flex;justify-content:space-between;align-items:center}.panel-head h2{font-size:14px;margin:0}
+    .count{font-size:11px;color:#8b949e}.tape-list{max-height:680px;overflow:auto}.tape-item{display:block;width:100%;text-align:left;padding:15px 18px;border:0;border-bottom:1px solid #21262d;background:transparent;color:inherit;cursor:pointer}
+    .tape-item:hover,.tape-item.active{background:#182431}.tape-item:last-child{border-bottom:0}.tape-command{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tape-time{font-size:11px;color:#8b949e;margin-top:6px}.root-short{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#58a6ff;font-size:10px;margin-top:8px;overflow-wrap:anywhere}
+    .empty{color:#8b949e;text-align:center;padding:35px 20px;font-size:13px}.detail{min-height:320px}.detail-empty{padding:70px 25px;text-align:center;color:#8b949e}
+    .detail-content{padding:22px}.detail-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.detail-top h2{font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}
+    .subtle{font-size:12px;color:#8b949e}.root-label{font-size:10px;color:#8b949e;text-transform:uppercase;letter-spacing:.1em;margin-top:22px}
+    .root-full{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.6;color:#a5d6ff;overflow-wrap:anywhere;margin-top:7px}
+    .actions{display:flex;gap:8px;flex-shrink:0}.button{border:1px solid #30363d;border-radius:6px;background:#21262d;color:#e6edf3;padding:8px 11px;font-size:11px;font-weight:600;cursor:pointer}.button:hover{background:#30363d}
+    .button.primary{background:#238636;border-color:#238636}.button.primary:hover{background:#2ea043}.verify-result{font-size:12px;margin:12px 0 0;color:#3fb950}.verify-result.error{color:#ff7b72}
+    .events-title{font-size:13px;margin:28px 0 12px}.event{border:1px solid #30363d;border-radius:8px;margin:9px 0;overflow:hidden}
+    .event summary{cursor:pointer;list-style:none;padding:12px 14px;background:#161b22;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600}.event summary::-webkit-details-marker{display:none}
+    .seq{color:#8b949e;font-family:ui-monospace,monospace}.event-type{color:#79c0ff}.latency{margin-left:auto;color:#8b949e;font-size:10px}
+    .payload{padding:14px;margin:0;background:#0d1117;color:#c9d1d9;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+    .loading{color:#8b949e;padding:22px}.error-box{color:#ff7b72;padding:18px;font-size:13px}
+    @media(max-width:760px){.layout{grid-template-columns:1fr}.tape-list{max-height:330px}.detail-top{display:block}.actions{margin-top:14px}.wrap{width:min(100% - 28px,1120px)}main{padding-top:35px}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><div class="brand"><span class="mark">⌁</span>OpenTape Registry</div><span class="tag">SHA-256 verified runs</span></div></header>
+  <main class="wrap">
+    <section class="hero"><div class="eyebrow">Cloud Registry &amp; Verification</div><h1>Agent runs, made verifiable.</h1><p>Explore recorded OpenTape runs. Every registered tape is verified against its SHA-256 event chain and Merkle root.</p></section>
+    <section class="layout">
+      <div class="panel"><div class="panel-head"><h2>Recent tapes</h2><span class="count" id="count">Loading…</span></div><div class="tape-list" id="tape-list"><div class="loading">Loading verified tapes…</div></div></div>
+      <div class="panel detail" id="detail"><div class="detail-empty">Select a tape to inspect its verified event history.</div></div>
+    </section>
+  </main>
+  <script>
+    const list = document.getElementById("tape-list");
+    const count = document.getElementById("count");
+    const detail = document.getElementById("detail");
+    const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const canonicalize = (value) => {
+      if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
+      if (typeof value === "number") {
+        if (!Number.isFinite(value)) throw new Error("Invalid non-finite number");
+        return JSON.stringify(value);
+      }
+      if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
+      return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalize(value[key])}`).join(",")}}`;
+    };
+    const hash = async (bytes) => new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const digestHex = async (bytes) => hex(await hash(bytes));
+    const text = (value) => document.createTextNode(value);
+
+    function renderList(tapes) {
+      count.textContent = `${tapes.length} ${tapes.length === 1 ? "tape" : "tapes"}`;
+      if (!tapes.length) {
+        list.replaceChildren(Object.assign(document.createElement("div"), { className: "empty", textContent: "No verified tapes yet." }));
+        return;
+      }
+      list.replaceChildren(...tapes.map((tape) => {
+        const button = document.createElement("button");
+        button.className = "tape-item";
+        const command = document.createElement("div");
+        command.className = "tape-command";
+        command.textContent = tape.command || "(empty command)";
+        const timestamp = document.createElement("div");
+        timestamp.className = "tape-time";
+        timestamp.textContent = new Date(tape.created_at).toLocaleString();
+        const root = document.createElement("div");
+        root.className = "root-short";
+        root.textContent = `SHA-256 ${tape.merkle_root}`;
+        button.append(command, timestamp, root);
+        button.addEventListener("click", () => selectTape(tape, button));
+        return button;
+      }));
+    }
+
+    function renderTape(tape, raw) {
+      detail.replaceChildren();
+      const content = document.createElement("div");
+      content.className = "detail-content";
+      const top = document.createElement("div");
+      top.className = "detail-top";
+      const titleArea = document.createElement("div");
+      const title = document.createElement("h2");
+      title.textContent = tape.command || "(empty command)";
+      const subtitle = document.createElement("div");
+      subtitle.className = "subtle";
+      subtitle.textContent = `${tape.status} · ${tape.total_events} events · ${new Date(tape.created_at).toLocaleString()}`;
+      titleArea.append(title, subtitle);
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const verify = document.createElement("button");
+      verify.className = "button primary";
+      verify.textContent = "Re-verify";
+      const badge = document.createElement("a");
+      badge.className = "button";
+      badge.href = tape.badge_url;
+      badge.target = "_blank";
+      badge.rel = "noopener noreferrer";
+      badge.textContent = "Badge";
+      actions.append(verify, badge);
+      top.append(titleArea, actions);
+      content.append(top);
+
+      const rootLabel = document.createElement("div");
+      rootLabel.className = "root-label";
+      rootLabel.textContent = "Merkle root · SHA-256";
+      const root = document.createElement("div");
+      root.className = "root-full";
+      root.textContent = tape.merkle_root;
+      content.append(rootLabel, root);
+
+      const result = document.createElement("div");
+      result.className = "verify-result";
+      verify.addEventListener("click", async () => {
+        verify.disabled = true;
+        result.className = "verify-result";
+        result.textContent = "Checking tape…";
+        try {
+          const records = raw.trimEnd().split(/\r?\n/).map((line) => JSON.parse(line));
+          const encoder = new TextEncoder();
+          const headerHash = await digestHex(encoder.encode(canonicalize(records[0])));
+          const events = records.slice(1, -1);
+          let previousHash = headerHash;
+          for (let i = 0; i < events.length; i++) {
+            const event = events[i];
+            if (event.seq !== i + 1 || event.prev_hash !== previousHash) throw new Error(`Event ${i + 1} chain mismatch`);
+            const { hash: suppliedHash, ...withoutHash } = event;
+            const computedHash = await digestHex(encoder.encode(canonicalize(withoutHash)));
+            if (computedHash !== suppliedHash) throw new Error(`Event ${i + 1} SHA-256 mismatch`);
+            previousHash = suppliedHash;
+          }
+          let level = [];
+          for (const event of events) level.push(await hash(Uint8Array.from([0, ...event.hash.match(/../g).map((byte) => parseInt(byte, 16))])));
+          if (!level.length) level = [await hash(new Uint8Array())];
+          while (level.length > 1) {
+            const next = [];
+            for (let i = 0; i < level.length; i += 2) {
+              const left = level[i];
+              const right = level[i + 1] || left;
+              const pair = new Uint8Array(1 + left.length + right.length);
+              pair[0] = 1;
+              pair.set(left, 1);
+              pair.set(right, 1 + left.length);
+              next.push(await hash(pair));
+            }
+            level = next;
+          }
+          if (events.length !== records.at(-1).total_events || hex(level[0]) !== records.at(-1).merkle_root || records.at(-1).merkle_root !== tape.merkle_root) {
+            throw new Error("Merkle root mismatch");
+          }
+          result.textContent = "Verified in your browser: event chain and Merkle root match.";
+        } catch (error) {
+          result.className = "verify-result error";
+          result.textContent = `Verification failed: ${error.message}`;
+        } finally {
+          verify.disabled = false;
+        }
+      });
+      content.append(result);
+
+      const eventsHeading = document.createElement("h3");
+      eventsHeading.className = "events-title";
+      eventsHeading.textContent = "Recorded events";
+      content.append(eventsHeading);
+      const events = raw.trimEnd().split(/\r?\n/).slice(1, -1).map((line) => JSON.parse(line));
+      for (const event of events) {
+        const item = document.createElement("details");
+        item.className = "event";
+        const summary = document.createElement("summary");
+        const sequence = document.createElement("span");
+        sequence.className = "seq";
+        sequence.textContent = `#${event.seq}`;
+        const type = document.createElement("span");
+        type.className = "event-type";
+        type.textContent = event.type;
+        const latency = document.createElement("span");
+        latency.className = "latency";
+        latency.textContent = `${event.latency_ms} ms`;
+        summary.append(sequence, type, latency);
+        const payload = document.createElement("pre");
+        payload.className = "payload";
+        payload.textContent = typeof event.payload === "string" ? event.payload : JSON.stringify(event.payload, null, 2);
+        item.append(summary, payload);
+        content.append(item);
+      }
+      detail.append(content);
+    }
+
+    async function selectTape(tape, button) {
+      document.querySelectorAll(".tape-item").forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+      detail.innerHTML = '<div class="loading">Fetching tape details…</div>';
+      try {
+        const response = await fetch(`/api/tapes/${encodeURIComponent(tape.tape_id)}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const fullTape = await response.json();
+        renderTape(fullTape, fullTape.raw_jsonl);
+      } catch (error) {
+        detail.innerHTML = "";
+        const message = document.createElement("div");
+        message.className = "error-box";
+        message.textContent = `Unable to load tape: ${error.message}`;
+        detail.append(message);
+      }
+    }
+
+    fetch("/api/tapes").then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }).then(renderList).catch((error) => {
+      count.textContent = "Unavailable";
+      list.replaceChildren(Object.assign(document.createElement("div"), { className: "error-box", textContent: `Unable to load tapes: ${error.message}` }));
+    });
+  </script>
+</body>
+</html>
