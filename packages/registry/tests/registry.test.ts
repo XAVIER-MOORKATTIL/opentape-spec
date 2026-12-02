@@ -17,10 +17,10 @@ const app = createApp();
 let mongoServer: MongoMemoryServer;
 
 beforeAll(async () => {
-  mongoServer = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } });
+  mongoServer = await MongoMemoryServer.create({ binary: { version: "7.0.14" } });
   await mongoose.connect(mongoServer.getUri());
   await TapeModel.init();
-}, 120_000);
+}, 60_000);
 
 afterEach(async () => {
   await TapeModel.deleteMany({});
