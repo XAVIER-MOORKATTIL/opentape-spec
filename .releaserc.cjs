@@ -6,8 +6,8 @@ module.exports = {
     [
       "@semantic-release/npm",
       {
-        npmPublish: Boolean(process.env.NPM_TOKEN),
-        pkgRoot: "packages/cli",
+        npmPublish: Boolean(process.env.NODE_AUTH_TOKEN),
+        pkgRoot: 'packages/cli',
       },
     ],
     "@semantic-release/github",
