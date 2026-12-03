@@ -1,4 +1,4 @@
-import { config } from "dotenv";
+﻿import { config } from "dotenv";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp, connectDatabase } from "./app.js";
@@ -20,3 +20,4 @@ await connectDatabase(mongoUri);
 createApp().listen(port, () => {
   process.stdout.write(`OpenTape Registry listening on port ${port}\n`);
 });
+

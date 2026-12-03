@@ -1,0 +1,12 @@
+﻿services:
+  - type: web
+    name: opentape-registry
+    runtime: node
+    plan: free
+    rootDir: packages/registry
+    buildCommand: npm install && npm run build
+    startCommand: node dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false

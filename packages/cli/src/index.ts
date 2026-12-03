@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -435,7 +435,7 @@ async function main(argv: string[]): Promise<number> {
       throw new Error(usage());
     }
     const tapePath = args[0];
-    let registry = process.env.OPENTAPE_REGISTRY || "http://localhost:3000";
+    let registry = process.env.OPENTAPE_REGISTRY || "https://opentape-registry.onrender.com";
     if (args.length > 1) {
       if (args.length !== 3 || args[1] !== "--registry") {
         throw new Error(usage());
@@ -461,3 +461,4 @@ main(process.argv.slice(2)).then((code) => {
   process.stderr.write(`Error: ${errorMessage(error)}\n`);
   process.exitCode = 1;
 });
+
