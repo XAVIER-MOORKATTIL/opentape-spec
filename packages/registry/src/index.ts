@@ -17,8 +17,11 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 await connectDatabase(mongoUri);
-createApp().listen(port, () => {
-  process.stdout.write(`OpenTape Registry listening on port ${port}\n`);
+const app = createApp();
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "opentape-registry" });
 });
 
-
+app.listen(port, "0.0.0.0", () => {
+  process.stdout.write(OpenTape Registry listening on port \n);
+});
