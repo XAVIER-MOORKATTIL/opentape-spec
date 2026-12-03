@@ -23,5 +23,5 @@ app.get("/health", (_req, res) => {
 });
 
 app.listen(port, "0.0.0.0", () => {
-  process.stdout.write(OpenTape Registry listening on port \n);
+  process.stdout.write(`OpenTape Registry listening on port ${port}\n`);
 });
